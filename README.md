@@ -1,14 +1,15 @@
 # Effect UI DevTools: the page crashes when it updates faster than the DevTools server reads
 
-A minimal reproduction for `@effect/ui` / `@effect/ui-devtools` at
-[`9a74c82`](https://github.com/Effect-TS/ui/commit/9a74c82) (main, 2026-12-06).
-Also reproduced at `7bff56b`.
+A minimal reproduction for `effect@4.2.1` (`effect/ui`) and
+`@effect/ui-devtools@4.2.1`. Also reproduced on the archived `Effect-TS/ui`
+snapshots `9a74c82` and `7bff56b`.
 
 ## What happens
 
 An app whose Model is large and updates on every animation frame (a video
-editor's playhead, here) crashes the tab within about 30 seconds when
-`DevToolsVite.plugin()` is on. Without the plugin the same app stays flat at
+editor's playhead, here) crashes the tab when `DevToolsVite.plugin()` is on:
+within about 40 seconds with this repro's 3 MB Model, and after one to two
+minutes in a real app with a ~300 KB Model. Without the plugin the same app stays flat at
 about 30 MB.
 
 The DevTools log socket (`MessageLog.socket`) sends every entry as soon as it
@@ -32,16 +33,20 @@ pnpm repro          # plays for 90 s with the plugin off, then on
 
 ## Result
 
+`effect@4.2.1`, `@effect/ui-devtools@4.2.1`, Chrome, macOS:
+
 ```
 DevToolsVite.plugin OFF, 3000 KB Model
-10s page 35 MB, /log socket bufferedAmount 0 MB
-30s page 30 MB, /log socket bufferedAmount 0 MB
-60s page 31 MB, /log socket bufferedAmount 0 MB
+10s page 36 MB, /log socket bufferedAmount 0 MB
+20s page 32 MB, /log socket bufferedAmount 0 MB
+40s page 31 MB, /log socket bufferedAmount 0 MB
 
 DevToolsVite.plugin ON, 3000 KB Model
-10s page 1939 MB, /log socket bufferedAmount 529 MB
-20s page 2870 MB, /log socket bufferedAmount 1057 MB
-30s page crashed (Target crashed)
+10s page 1617 MB, /log socket bufferedAmount 303 MB
+20s page 2050 MB, /log socket bufferedAmount 612 MB
+30s page 3021 MB, /log socket bufferedAmount 921 MB
+40s page 3576 MB, /log socket bufferedAmount 1230 MB
+(the tab crashes shortly after)
 ```
 
 `bufferedAmount` is read from the page's `/log` WebSocket (see `repro.mjs`).
@@ -59,19 +64,18 @@ of the Editor carries the whole encoded Model.
 
 ## Where it comes from
 
-`packages/ui/src/MessageLog.ts`, `socket`:
+`packages/effect/src/ui/MessageLog.ts`, `socket` (Effect-TS/effect main):
 
 ```ts
-const outbox = yield* Queue.unbounded<string>()          // line 2371
-// ...
-Queue.offerUnsafe(outbox, frame)                          // every entry
-// ...
-Effect.forever(
-  Effect.flatMap(Queue.take(outbox), (frame) => writer.write(frame))
-)
+const queue = yield* Queue.unbounded<string>()
+outbox = queue
+// every entry:
+if (outbox !== undefined) Queue.offerUnsafe(outbox, frame)
+// writer loop:
+Effect.forever(Effect.flatMap(Queue.take(queue), (frame) => writer.write(frame)))
 ```
 
-`writer.write` comes from `Socket.makeWebSocket` in `effect`
+`writer.write` comes from `Socket.makeWebSocket`
 (`packages/effect/src/socket/Socket.ts`), which calls `ws.send` and returns at
 once; it never looks at `bufferedAmount`. Nothing slows the producer down and
 nothing is dropped, so the gap between what the page encodes and what the server

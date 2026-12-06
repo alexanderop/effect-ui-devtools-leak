@@ -1,9 +1,9 @@
-import { UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { Player } from "./Player.ts"
 
-// An editor whose Model holds a document of about `?kb=` KB (300 by default).
+// An editor whose Model holds a document of about `?kb=` KB (300 by default; `repro.mjs` passes 3000).
 // Only `time` changes while playing; `document` is the same reference on
 // every update.
 const KB = Number(new URLSearchParams(location.search).get("kb") ?? 300)
