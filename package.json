@@ -1,0 +1,24 @@
+{
+  "name": "effect-ui-devtools-leak",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "repro": "node repro.mjs"
+  },
+  "dependencies": {
+    "@effect/ui": "https://pkg.pr.new/Effect-TS/ui/@effect/ui@9a74c82",
+    "@effect/ui-kit": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@9a74c82",
+    "effect": "^4.2.0"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "^4.2.0",
+    "@effect/ui-devtools": "https://pkg.pr.new/Effect-TS/ui/@effect/ui-devtools@9a74c82",
+    "playwright-core": "^1.65.1",
+    "vite": "^8.4.1"
+  },
+  "description": "Effect UI DevTools: the page crashes when it updates faster than the DevTools server reads",
+  "engines": {
+    "node": ">=22"
+  }
+}
